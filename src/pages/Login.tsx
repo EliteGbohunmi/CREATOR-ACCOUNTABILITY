@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -8,13 +8,20 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  const next = (location.state as { next?: string } | null)?.next
 
   const handleLogin = async () => {
     setLoading(true)
     setError('')
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) setError(error.message)
-    else navigate('/dashboard')
+    else {
+      const stored = localStorage.getItem('post_auth_redirect')
+      const dest = next || stored || '/dashboard'
+      localStorage.removeItem('post_auth_redirect')
+      navigate(dest, { replace: true })
+    }
     setLoading(false)
   }
 
@@ -76,7 +83,7 @@ export default function Login() {
           </button>
 
           <p style={styles.link}>
-            No account? <Link to="/signup" className="auth-link">Sign up</Link>
+            No account? <Link to="/signup" state={{ next }} className="auth-link">Sign up</Link>
           </p>
         </div>
       </div>
