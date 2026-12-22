@@ -2,6 +2,22 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useNavigate, Link } from 'react-router-dom'
 
+function toMessage(e: unknown): string {
+  if (typeof e === 'string') return e
+  if (e && typeof e === 'object') {
+    const anyE = e as any
+    if (typeof anyE.message === 'string' && anyE.message) return anyE.message
+    if (typeof anyE.error_description === 'string') return anyE.error_description
+    if (typeof anyE.msg === 'string') return anyE.msg
+    if (typeof anyE.error === 'string') return anyE.error
+    try {
+      const s = JSON.stringify(e)
+      if (s && s !== '{}') return s
+    } catch {}
+  }
+  return 'Something went wrong. Please try again.'
+}
+
 export default function Signup() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -28,36 +44,29 @@ export default function Signup() {
 
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
         options: {
           data: {
-            name,
+            name: name.trim(),
           },
         },
       })
 
       if (signUpError) {
-        setError(
-          typeof signUpError.message === 'string'
-            ? signUpError.message
-            : 'Something went wrong. Please try again.'
-        )
+        setError(toMessage(signUpError))
         return
       }
 
-      if (data.user) {
+      if (data.user && data.session) {
         const { error: profileError } = await supabase
           .from('profiles')
           .insert({
             id: data.user.id,
-            name,
-            email,
+            name: name.trim(),
+            email: email.trim(),
           })
-
-        if (profileError) {
-          console.error(profileError)
-        }
+        if (profileError) console.error('profile insert failed:', profileError)
 
         const { error: streakError } = await supabase
           .from('streaks')
@@ -66,27 +75,17 @@ export default function Signup() {
             current_streak: 0,
             best_streak: 0,
           })
-
-        if (streakError) {
-          console.error(streakError)
-        }
+        if (streakError) console.error('streak insert failed:', streakError)
       }
 
-      // If email confirmation is OFF
       if (data.session) {
         navigate('/dashboard')
         return
       }
 
-      // If email confirmation is ON
       setConfirmationSent(true)
     } catch (err) {
-      console.error(err)
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong. Please try again.'
-      )
+      setError(toMessage(err))
     } finally {
       setLoading(false)
     }
@@ -143,7 +142,7 @@ export default function Signup() {
           {error && (
             <div className="auth-error">
               <span className="auth-error-bar" />
-              <span>{error}</span>
+              <span>{typeof error === 'string' ? error : toMessage(error)}</span>
             </div>
           )}
 
@@ -302,6 +301,7 @@ const css = `
     border-radius: 8px;
     padding: 0.7rem 0.85rem;
     margin-bottom: 1.4rem;
+    word-break: break-word;
   }
 
   .auth-error-bar {
