@@ -59,7 +59,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [showMore, setShowMore] = useState(false)
   const [profile, setProfile] = useState<{ name: string | null; avatar_url: string | null; creator_score: number } | null>(null)
   const isMobile = useMediaQuery('(max-width: 768px)')
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'Streak'
+
+  // Use exact match first, then prefix match for sub-routes like /challenges/:id
+  const pageTitle =
+    ROUTE_TITLES[location.pathname] ||
+    (location.pathname.startsWith('/challenges/') ? 'Challenge' : 'Streak')
 
   useEffect(() => {
     if (!user) return
@@ -80,6 +84,41 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const score = profile?.creator_score ?? 0
   const initials = (profile?.name || 'C').trim().charAt(0).toUpperCase()
 
+  // ---------- Logged-out minimal layout ----------
+  if (!user) {
+    return (
+      <div style={styles.wrapper}>
+        <header style={{ ...styles.header, left: 0 }}>
+          <div style={styles.headerLeft}>
+            <div style={styles.mobileBrand}>
+              <Flame size={18} color="#F5A623" />
+              <span>Streak</span>
+            </div>
+          </div>
+          <div style={styles.headerRight}>
+            <Link to="/login" style={styles.signInLink}>Sign in</Link>
+            <Link to="/signup" style={styles.signUpBtn}>Create account</Link>
+          </div>
+        </header>
+
+        <main
+          style={{
+            ...styles.main,
+            marginLeft: 0,
+            paddingLeft: isMobile ? '1rem' : '2rem',
+            paddingRight: isMobile ? '1rem' : '2rem',
+            paddingBottom: isMobile ? '2rem' : '2rem',
+          }}
+        >
+          <div style={{ height: '64px' }} aria-hidden />
+          {children}
+          <div style={{ height: '20px' }} />
+        </main>
+      </div>
+    )
+  }
+
+  // ---------- Logged-in full layout ----------
   return (
     <div style={styles.wrapper}>
       {!isMobile && (
@@ -114,11 +153,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </aside>
       )}
 
-      {/* Top header */}
-      <header style={{
-        ...styles.header,
-        left: isMobile ? 0 : '230px',
-      }}>
+      <header
+        style={{
+          ...styles.header,
+          left: isMobile ? 0 : '230px',
+        }}
+      >
         <div style={styles.headerLeft}>
           {isMobile && (
             <div style={styles.mobileBrand}>
@@ -147,16 +187,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main style={{
-        ...styles.main,
-        marginLeft: isMobile ? '0' : '230px',
-        paddingTop: 0,
-        paddingLeft: isMobile ? '1rem' : '2rem',
-        paddingRight: isMobile ? '1rem' : '2rem',
-        paddingBottom: isMobile ? '100px' : '2rem',
-      }}>
-        
-        {/* HEADER SPACER — prevents content from going under the fixed header */}
+      <main
+        style={{
+          ...styles.main,
+          marginLeft: isMobile ? '0' : '230px',
+          paddingTop: 0,
+          paddingLeft: isMobile ? '1rem' : '2rem',
+          paddingRight: isMobile ? '1rem' : '2rem',
+          paddingBottom: isMobile ? '100px' : '2rem',
+        }}
+      >
         <div style={{ height: '64px' }} aria-hidden />
         {children}
         {!isMobile && <div style={{ height: '20px' }} />}
@@ -177,12 +217,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     transition: 'transform 0.2s'
                   }}
                 />
-                <span style={{
-                  fontSize: '11px',
-                  fontWeight: '500',
-                  color: active ? '#F5A623' : '#888',
-                  letterSpacing: '0.2px'
-                }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: '500',
+                    color: active ? '#F5A623' : '#888',
+                    letterSpacing: '0.2px'
+                  }}
+                >
                   {item.label}
                 </span>
                 {active && <div style={styles.activeDot} />}
@@ -201,12 +243,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 transition: 'transform 0.2s'
               }}
             />
-            <span style={{
-              fontSize: '11px',
-              fontWeight: '500',
-              color: showMore ? '#F5A623' : '#888',
-              letterSpacing: '0.2px'
-            }}>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: '500',
+                color: showMore ? '#F5A623' : '#888',
+                letterSpacing: '0.2px'
+              }}
+            >
               More
             </span>
             {showMore && <div style={styles.activeDot} />}
@@ -423,7 +467,7 @@ const styles: Record<string, React.CSSProperties> = {
     flex: 1,
     minWidth: 0,
     maxWidth: '100%',
-    paddingBottom: '100px',
+    paddingBottom: '100px'
   },
   mobileNav: {
     display: 'flex',
@@ -493,5 +537,22 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '12px',
     textDecoration: 'none',
     background: '#111111'
-  }
+  },
+  signInLink: {
+    color: '#8A8A8A',
+    textDecoration: 'none',
+    fontSize: '0.85rem',
+    fontWeight: 600,
+    padding: '0.45rem 0.75rem'
+  },
+  signUpBtn: {
+    background: 'linear-gradient(135deg, #F5A623, #E1921D)',
+    color: '#0A0A0A',
+    textDecoration: 'none',
+    fontSize: '0.82rem',
+    fontWeight: 700,
+    padding: '0.5rem 0.85rem',
+    borderRadius: '10px',
+    whiteSpace: 'nowrap'
+  },
 }
