@@ -137,8 +137,23 @@ export default function ChallengeInvite() {
           </div>
         ) : !user ? (
           <div style={styles.alreadyBox}>
-            <p style={{ color: '#8A8A8A', fontSize: '0.88rem' }}>Sign in to join this challenge.</p>
-            <button style={styles.primaryBtn} onClick={() => navigate('/login')}>Sign in</button>
+            <p style={{ color: '#8A8A8A', fontSize: '0.88rem' }}>
+              Sign in or create an account to join this challenge.
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                style={styles.primaryBtn}
+                onClick={() => navigate('/login', { state: { next: `/challenges/${id}` } })}
+              >
+                Sign in
+              </button>
+              <button
+                style={{ ...styles.primaryBtn, background: 'transparent', color: '#F5A623', border: '1px solid rgba(245,166,35,0.4)' }}
+                onClick={() => navigate('/signup', { state: { next: `/challenges/${id}` } })}
+              >
+                Create account
+              </button>
+            </div>
           </div>
         ) : (
           <>
