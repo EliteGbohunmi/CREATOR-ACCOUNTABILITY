@@ -30,11 +30,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false)
     })
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null
       setUser(user)
       if (user) {
         subscribeToPush(user.id)
+
+        // If the user arrived via an invite link and just confirmed their email,
+        // send them back to the challenge they were trying to join.
+        if (event === 'SIGNED_IN') {
+          const redirect = localStorage.getItem('post_auth_redirect')
+          if (redirect) {
+            localStorage.removeItem('post_auth_redirect')
+            window.location.replace(redirect)
+          }
+        }
       }
       setLoading(false)
     })
