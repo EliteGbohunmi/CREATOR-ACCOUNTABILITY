@@ -1,22 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useNavigate, Link } from 'react-router-dom'
-
-function toMessage(e: unknown): string {
-  if (typeof e === 'string') return e
-  if (e && typeof e === 'object') {
-    const anyE = e as any
-    if (typeof anyE.message === 'string' && anyE.message) return anyE.message
-    if (typeof anyE.error_description === 'string') return anyE.error_description
-    if (typeof anyE.msg === 'string') return anyE.msg
-    if (typeof anyE.error === 'string') return anyE.error
-    try {
-      const s = JSON.stringify(e)
-      if (s && s !== '{}') return s
-    } catch {}
-  }
-  return 'Something went wrong. Please try again.'
-}
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 
 export default function Signup() {
   const [name, setName] = useState('')
@@ -27,6 +11,8 @@ export default function Signup() {
   const [confirmationSent, setConfirmationSent] = useState(false)
 
   const navigate = useNavigate()
+  const location = useLocation()
+  const next = (location.state as { next?: string } | null)?.next
 
   const handleSignup = async () => {
     if (!name.trim() || !email.trim() || !password.trim()) {
@@ -44,29 +30,37 @@ export default function Signup() {
 
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
+        email,
         password,
         options: {
           data: {
-            name: name.trim(),
+            name,
           },
+          emailRedirectTo: `${window.location.origin}/login`,
         },
       })
 
       if (signUpError) {
-        setError(toMessage(signUpError))
+        setError(
+          typeof signUpError.message === 'string'
+            ? signUpError.message
+            : 'Something went wrong. Please try again.'
+        )
         return
       }
 
-      if (data.user && data.session) {
+      if (data.user) {
         const { error: profileError } = await supabase
           .from('profiles')
           .insert({
             id: data.user.id,
-            name: name.trim(),
-            email: email.trim(),
+            name,
+            email,
           })
-        if (profileError) console.error('profile insert failed:', profileError)
+
+        if (profileError) {
+          console.error(profileError)
+        }
 
         const { error: streakError } = await supabase
           .from('streaks')
@@ -75,17 +69,30 @@ export default function Signup() {
             current_streak: 0,
             best_streak: 0,
           })
-        if (streakError) console.error('streak insert failed:', streakError)
+
+        if (streakError) {
+          console.error(streakError)
+        }
+      }
+
+      if (next) {
+        localStorage.setItem('post_auth_redirect', next)
       }
 
       if (data.session) {
-        navigate('/dashboard')
+        localStorage.removeItem('post_auth_redirect')
+        navigate(next || '/dashboard', { replace: true })
         return
       }
 
       setConfirmationSent(true)
     } catch (err) {
-      setError(toMessage(err))
+      console.error(err)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      )
     } finally {
       setLoading(false)
     }
@@ -116,7 +123,7 @@ export default function Signup() {
               before signing in.
             </p>
 
-            <Link to="/login" className="auth-btn auth-btn-link">
+            <Link to="/login" state={{ next }} className="auth-btn auth-btn-link">
               Go to Login
             </Link>
           </div>
@@ -142,7 +149,7 @@ export default function Signup() {
           {error && (
             <div className="auth-error">
               <span className="auth-error-bar" />
-              <span>{typeof error === 'string' ? error : toMessage(error)}</span>
+              <span>{error}</span>
             </div>
           )}
 
@@ -194,7 +201,7 @@ export default function Signup() {
           </button>
 
           <p style={styles.link}>
-            Have an account? <Link to="/login" className="auth-link">Sign in</Link>
+            Have an account? <Link to="/login" state={{ next }} className="auth-link">Sign in</Link>
           </p>
         </div>
       </div>
@@ -301,7 +308,6 @@ const css = `
     border-radius: 8px;
     padding: 0.7rem 0.85rem;
     margin-bottom: 1.4rem;
-    word-break: break-word;
   }
 
   .auth-error-bar {
