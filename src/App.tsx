@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import toast from 'react-hot-toast'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
 import { setupPushNotifications } from './lib/push'
-import NotificationModal from './components/NotificationModal'   // default import
+import NotificationModal from './components/NotificationModal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Dashboard from './pages/Dashboard'
@@ -26,6 +26,8 @@ import Notifications from './pages/Notifications'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
+
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     const handler = (event: MessageEvent) => {
@@ -79,7 +81,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       </span>
     </div>
   )
-  if (!user) return <Navigate to="/login" />
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ next: location.pathname + location.search }} />
+  }
+
   return (
     <>
       {children}
@@ -95,6 +101,9 @@ function AppRoutes() {
       <Route path="/" element={user ? <Navigate to="/dashboard" /> : <Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      <Route path="/challenges/:id" element={<ChallengeInvite />} />
+
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/planner" element={<ProtectedRoute><Planner /></ProtectedRoute>} />
       <Route path="/challenges" element={<ProtectedRoute><Challenges /></ProtectedRoute>} />
